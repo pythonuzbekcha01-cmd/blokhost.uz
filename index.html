@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlokHost — Minecraft server hosting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #120B16;
+    --panel: #1E1526;
+    --panel-2: #251A30;
+    --line: #3A2A45;
+    --text: #F1E9F5;
+    --muted: #A594AE;
+    --grass: #A855F7;
+    --grass-dark: #7C3AED;
+    --gold: #FFC65C;
+    --redstone: #FF6B5B;
+    --diamond: #63D7E0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Manrope', sans-serif;
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity:0.06;
+    pointer-events:none;
+    z-index:0;
+  }
+  h1,h2,h3{ font-family:'Sora', sans-serif; font-weight:700; letter-spacing:-0.01em;}
+  .eyebrow{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px;
+    letter-spacing:0.05em;
+    color: var(--grass);
+    text-transform:uppercase;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; position:relative; z-index:1;}
+  a{color:inherit; text-decoration:none;}
+  ::selection{ background:var(--grass); color:#0d0f0f;}
+
+  /* NAV */
+  header{
+    position:sticky; top:0; z-index:50;
+    background: rgba(20,24,27,0.88);
+    backdrop-filter: blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav{ display:flex; align-items:center; justify-content:space-between; padding:18px 0;}
+  .logo{ display:flex; align-items:center; gap:10px; font-family:'Sora'; font-weight:700; font-size:19px;}
+  .logo-block{
+    width:22px;height:22px;
+    background:linear-gradient(135deg, var(--grass) 0 50%, var(--grass-dark) 50% 100%);
+    box-shadow: inset -3px -3px 0 rgba(0,0,0,0.25), inset 3px 3px 0 rgba(255,255,255,0.12);
+    border-radius:2px;
+  }
+  .navlinks{ display:flex; gap:32px; font-size:14px; color:var(--muted);}
+  .navlinks a:hover{ color:var(--text);}
+  .nav-cta{
+    background:var(--grass); color:#0d0f0f; font-weight:600; font-size:13.5px;
+    padding:10px 18px; border-radius:10px; box-shadow:0 4px 0 var(--grass-dark), 0 6px 18px rgba(168,85,247,0.25);
+    transition:transform .12s ease;
+  }
+  .nav-cta:hover{ transform:translateY(-1px);}
+  @media(max-width:800px){ .navlinks{display:none;} }
+
+  /* HERO */
+  .hero{ padding:88px 0 60px; position:relative;}
+  .hero-grid{ display:grid; grid-template-columns:0.9fr 1.1fr; gap:56px; align-items:center;}
+  @media(max-width:900px){ .hero-grid{grid-template-columns:1fr;} }
+  .hero-grid > div:first-child{ order:2; }
+  .hero-grid > div:last-child{ order:1; }
+  @media(max-width:900px){ .hero-grid > div:first-child{order:1;} .hero-grid > div:last-child{order:2;} }
+  .hero h1{
+    font-size:clamp(34px, 5vw, 58px);
+    line-height:1.05;
+    margin:16px 0 20px;
+  }
+  .hero h1 span{ color:var(--grass);}
+  .hero p{ color:var(--muted); font-size:17px; max-width:480px; margin-bottom:32px;}
+  .hero-actions{ display:flex; gap:14px; flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--gold); color:#191305; font-weight:600; padding:14px 26px;
+    border-radius:10px; box-shadow:0 4px 0 #a97c1f, 0 6px 18px rgba(255,198,92,0.25); font-size:15px;
+    transition:transform .12s ease;
+  }
+  .btn-primary:hover{ transform:translateY(-2px);}
+  .btn-ghost{
+    border:1px solid var(--line); padding:14px 26px; border-radius:10px; font-size:15px;
+    color:var(--text); font-weight:500;
+  }
+  .btn-ghost:hover{ border-color:var(--muted);}
+
+  /* debug-style stat panel (signature element part 1) */
+  .f3-panel{
+    background:rgba(0,0,0,0.55);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:18px 20px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:#c9d6c2;
+    line-height:1.85;
+  }
+  .f3-panel .hl{ color:var(--grass);}
+  .f3-panel .hl2{ color:var(--gold);}
+
+  /* voxel stack illustration */
+  .voxel-stack{ position:relative; height:340px; display:flex; align-items:flex-end; justify-content:center;}
+  .cube{
+    position:absolute;
+    width:120px; height:120px;
+    border-radius:4px;
+  }
+  .cube:before, .cube:after{ content:""; position:absolute; inset:0; border-radius:4px;}
+  .cube .top{ position:absolute; top:-14px; left:6px; right:-6px; height:20px; transform:skewX(-45deg); border-radius:2px;}
+  .c-grass{ background:#8B3FD1; bottom:0; box-shadow: inset -8px -10px 0 rgba(0,0,0,0.25), 0 0 40px rgba(168,85,247,0.25);}
+  .c-grass .top{ background:var(--grass);}
+  .c-gold{ background:#c98f2c; bottom:118px; left:70px; box-shadow: inset -8px -10px 0 rgba(0,0,0,0.22);}
+  .c-gold .top{ background:var(--gold);}
+  .c-diamond{ background:#2f8e96; bottom:236px; left:24px; box-shadow: inset -8px -10px 0 rgba(0,0,0,0.22);}
+  .c-diamond .top{ background:var(--diamond);}
+
+  /* SERVER CREATOR DEMO */
+  .creator-box{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:36px; max-width:760px; margin:0 auto;
+  }
+  .creator-form{ display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media(max-width:600px){ .creator-form{ grid-template-columns:1fr; } }
+  .creator-form label{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); font-weight:500;}
+  .creator-form input, .creator-form select{
+    background:var(--bg); border:1px solid var(--line); border-radius:6px;
+    padding:12px 14px; color:var(--text); font-family:'Manrope'; font-size:14.5px;
+    outline:none; transition:border-color .15s ease;
+  }
+  .creator-form input:focus, .creator-form select:focus{ border-color:var(--grass);}
+  .creator-form button{ grid-column:1 / -1; padding:14px; font-size:15px; margin-top:6px;}
+  .creator-form button:disabled{ opacity:0.6; cursor:not-allowed;}
+
+  .creator-progress{ display:none; margin-top:24px;}
+  .creator-progress.show{ display:block;}
+  .progress-track{ height:8px; background:var(--bg); border:1px solid var(--line); border-radius:99px; overflow:hidden;}
+  .progress-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--grass-dark), var(--grass)); transition:width .4s ease;}
+  .progress-label{ font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--muted); margin-top:10px;}
+
+  .creator-panel{ display:none; margin-top:24px; border-top:1px solid var(--line); padding-top:24px;}
+  .creator-panel.show{ display:block;}
+  .panel-top{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;}
+  .panel-name{ font-family:'Sora'; font-weight:700; font-size:19px;}
+  .panel-ip{ font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--muted); margin-top:4px;}
+  .panel-status{
+    display:flex; align-items:center; gap:7px; font-family:'JetBrains Mono', monospace;
+    font-size:12.5px; font-weight:600; color:var(--grass); background:rgba(168,85,247,0.1);
+    border:1px solid rgba(168,85,247,0.3); padding:6px 12px; border-radius:99px;
+  }
+  .panel-status .dot{ width:7px; height:7px; border-radius:50%; background:var(--grass); box-shadow:0 0 8px var(--grass);}
+  .panel-status.off{ color:var(--redstone); background:rgba(255,107,91,0.1); border-color:rgba(255,107,91,0.3);}
+  .panel-status.off .dot{ background:var(--redstone); box-shadow:0 0 8px var(--redstone); animation:none;}
+  .panel-controls{ display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;}
+  .pctrl{
+    font-family:'Manrope'; font-size:13.5px; font-weight:600; padding:9px 16px;
+    border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--text);
+    cursor:pointer; transition:border-color .15s ease;
+  }
+  .pctrl:hover{ border-color:var(--muted);}
+  .console{
+    background:#0B070D; border:1px solid var(--line); border-radius:6px;
+    padding:14px 16px; height:150px; overflow-y:auto;
+    font-family:'JetBrains Mono', monospace; font-size:11.5px; color:#B7A6C2; line-height:1.7;
+  }
+  .console .line-ok{ color:var(--grass);}
+  .console .line-warn{ color:var(--gold);}
+  .panel-stats{
+    display:flex; gap:24px; margin-top:16px; flex-wrap:wrap;
+    font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--muted);
+  }
+  .panel-stats .hl{ color:var(--gold); font-weight:600;}
+
+  /* SECTION generic */
+  section{ padding:80px 0; position:relative;}
+  .section-head{ max-width:600px; margin-bottom:48px;}
+  .section-head h2{ font-size:clamp(26px,3.4vw,38px); margin-top:12px;}
+  .section-head p{ color:var(--muted); margin-top:12px; font-size:15.5px;}
+
+  /* FEATURES */
+  .feat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  @media(max-width:800px){ .feat-grid{grid-template-columns:1fr;} }
+  .feat-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:26px;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .feat-card:hover{ border-color:var(--grass-dark); transform:translateY(-3px);}
+  .feat-icon{
+    width:38px;height:38px; border-radius:4px; margin-bottom:16px;
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .feat-card h3{ font-size:17px; margin-bottom:8px;}
+  .feat-card p{ color:var(--muted); font-size:14.5px;}
+
+  /* PRICING — hotbar signature element */
+  .hotbar-wrap{ display:flex; justify-content:center; margin-bottom:14px;}
+  .hotbar{
+    display:flex; gap:8px; background:#0e1113; border:3px solid #383f43; border-radius:8px; padding:8px;
+  }
+  .slot{
+    width:64px; height:64px; background:#232a2e; border:2px solid #454e53; border-radius:3px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative;
+    font-size:26px; transition: border-color .15s ease, transform .1s ease;
+  }
+  .slot.active{ border-color:var(--gold); box-shadow:0 0 0 2px rgba(227,167,59,0.25);}
+  .slot:hover{ transform:translateY(-2px);}
+  .slot .num{ position:absolute; top:2px; left:5px; font-family:'JetBrains Mono'; font-size:10px; color:var(--muted);}
+
+  .plans{ display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:40px;}
+  @media(max-width:900px){ .plans{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:560px){ .plans{grid-template-columns:1fr;} }
+  .plan{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:26px 22px;
+    display:none; flex-direction:column;
+  }
+  .plan.show{ display:flex; }
+  .plan .tier{ font-family:'Press Start 2P'; font-size:9px; color:var(--muted); margin-bottom:14px;}
+  .plan .price{ font-family:'Sora'; font-size:34px; font-weight:700; margin-bottom:2px;}
+  .plan .price sub{ font-size:13px; color:var(--muted); font-weight:400;}
+  .plan .ram{ color:var(--gold); font-size:14px; font-weight:600; margin-bottom:20px;}
+  .plan ul{ list-style:none; font-size:14px; color:var(--muted); flex:1;}
+  .plan li{ padding:7px 0; border-top:1px solid var(--line); display:flex; gap:8px;}
+  .plan li:first-child{ border-top:none;}
+  .plan li:before{ content:"▸"; color:var(--grass);}
+  .plan .buy{
+    margin-top:20px; text-align:center; padding:12px; border-radius:10px; font-weight:600; font-size:14px;
+    background:var(--grass); color:#0d0f0f; box-shadow:0 4px 0 var(--grass-dark), 0 6px 18px rgba(168,85,247,0.25);
+    cursor:pointer; transition:transform .12s ease;
+  }
+  .plan .buy:hover{ transform:translateY(-2px);
+  }
+
+  /* LOCATIONS */
+  .loc-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  @media(max-width:800px){ .loc-grid{grid-template-columns:repeat(2,1fr);} }
+  .loc-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:20px;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .loc-card .city{ font-size:15px; font-weight:600; margin-bottom:6px;}
+  .loc-card .ping{ font-size:12px; color:var(--grass);}
+  .loc-card .bar{ height:4px; background:var(--line); border-radius:2px; margin-top:10px; overflow:hidden;}
+  .loc-card .bar span{ display:block; height:100%; background:var(--grass);}
+
+  /* FAQ */
+  .faq-item{ border-top:1px solid var(--line); padding:20px 0;}
+  .faq-item:last-child{ border-bottom:1px solid var(--line);}
+  .faq-q{ display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:600; font-size:15.5px;}
+  .faq-q .plus{ color:var(--gold); font-family:'JetBrains Mono'; font-size:18px; transition:transform .2s ease;}
+  .faq-item.open .plus{ transform:rotate(45deg);}
+  .faq-a{ max-height:0; overflow:hidden; transition:max-height .25s ease; color:var(--muted); font-size:14.5px;}
+  .faq-item.open .faq-a{ max-height:200px; padding-top:12px;}
+
+  /* REGISTER */
+  .register-box{
+    display:grid; grid-template-columns:0.9fr 1.1fr; gap:44px;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:44px; align-items:center;
+  }
+  @media(max-width:800px){ .register-box{ grid-template-columns:1fr; } }
+  .register-info h2{ font-size:clamp(24px,3vw,34px); margin:12px 0 14px;}
+  .register-info p{ color:var(--muted); font-size:15px; margin-bottom:20px;}
+  .register-note{
+    font-family:'JetBrains Mono', monospace; font-size:12.5px;
+    color:var(--gold); background:rgba(227,167,59,0.08);
+    border:1px solid rgba(227,167,59,0.3); border-radius:4px; padding:10px 12px;
+  }
+  .register-form{ display:flex; flex-direction:column; gap:16px;}
+  .register-form label{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted); font-weight:500;}
+  .register-form input, .register-form select{
+    background:var(--bg); border:1px solid var(--line); border-radius:4px;
+    padding:12px 14px; color:var(--text); font-family:'Manrope'; font-size:14.5px;
+    outline:none; transition:border-color .15s ease;
+  }
+  .register-form input:focus, .register-form select:focus{ border-color:var(--grass);}
+  .register-form select{ appearance:none; cursor:pointer;}
+  .form-msg{ font-size:13.5px; min-height:18px; }
+  .form-msg.ok{ color:var(--grass);}
+  .form-msg.err{ color:var(--redstone);}
+
+  /* CTA / FOOTER */
+  .cta-band{
+    background:linear-gradient(135deg, #1C2418, #14181B);
+    border:1px solid var(--line); border-radius:10px; padding:56px 40px; text-align:center;
+    position:relative; overflow:hidden;
+  }
+  .cta-band h2{ font-size:clamp(24px,3vw,34px); margin-bottom:14px;}
+  .cta-band p{ color:var(--muted); margin-bottom:26px;}
+
+  footer{ border-top:1px solid var(--line); padding:36px 0; color:var(--muted); font-size:13px;}
+  footer .fwrap{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; scroll-behavior:auto !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <div class="logo"><div class="logo-block"></div>BlokHost</div>
+      <div class="navlinks">
+        <a href="#yarat">Demo</a>
+        <a href="#xususiyat">Xususiyatlar</a>
+        <a href="#tarif">Tariflar</a>
+        <a href="#serverlar">Serverlar</a>
+        <a href="#savol">Savollar</a>
+      </div>
+      <a href="#royxat" class="nav-cta">Ro'yxatdan o'tish</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">// 24/7 ISHLAB TURUVCHI SERVERLAR</div>
+      <h1>O'z dunyongni <span>1 daqiqada</span> ishga tushir</h1>
+      <p>Lagsiz, uzilishsiz Minecraft server hosting. Do'stlaring bilan qurasan, biz uzluksiz ishlashini ta'minlaymiz — 60 soniyada tayyor.</p>
+      <div class="hero-actions">
+        <a href="#tarif" class="btn-primary">Tarifni tanlash</a>
+        <a href="#xususiyat" class="btn-ghost">Qanday ishlaydi</a>
+      </div>
+    </div>
+    <div>
+      <div class="voxel-stack">
+        <div class="cube c-diamond"><div class="top"></div></div>
+        <div class="cube c-gold"><div class="top"></div></div>
+        <div class="cube c-grass"><div class="top"></div></div>
+      </div>
+      <div class="f3-panel">
+        <div>server.status: <span class="hl">ONLINE</span></div>
+        <div>uptime: <span class="hl2">99.9%</span> / 30 kun</div>
+        <div>tps: 20.0 &nbsp; ping: <span class="hl">11ms</span></div>
+        <div>o'yinchilar: 47/100 &nbsp; region: Toshkent</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="yarat">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">JONLI DEMO</div>
+      <h2>Server qanday yaratilishini ko'r</h2>
+      <p>Pastdagi formani to'ldirib "Yaratish" bosing — panelimiz real vaqtda qanday ishlashini his qiling. <span style="color:var(--gold); font-weight:600;">(Demo rejim — bu yerda yaratilgan server haqiqiy emas)</span></p>
+    </div>
+
+    <div class="creator-box">
+      <form class="creator-form" id="creatorForm">
+        <label>Server nomi
+          <input type="text" id="cName" placeholder="MeningDunyom" maxlength="20" required>
+        </label>
+        <label>Versiya
+          <select id="cVersion">
+            <option>1.21.4</option>
+            <option>1.20.6</option>
+            <option>1.19.4</option>
+            <option>1.16.5</option>
+          </select>
+        </label>
+        <label>Server turi
+          <select id="cType">
+            <option>Vanilla</option>
+            <option>Paper</option>
+            <option>Forge</option>
+            <option>Fabric</option>
+          </select>
+        </label>
+        <label>Tarif
+          <select id="cPlan">
+            <option value="Yog'och|2">Yog'och — 2 GB RAM</option>
+            <option value="Temir|4">Temir — 4 GB RAM</option>
+            <option value="Oltin|8">Oltin — 8 GB RAM</option>
+            <option value="Olmos|16">Olmos — 16 GB RAM</option>
+          </select>
+        </label>
+        <button type="submit" class="btn-primary" id="creatorBtn" style="cursor:pointer; border:none;">Server yaratish</button>
+      </form>
+
+      <div class="creator-progress" id="creatorProgress">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">Boshlanmoqda...</div>
+      </div>
+
+      <div class="creator-panel" id="creatorPanel">
+        <div class="panel-top">
+          <div>
+            <div class="panel-name" id="panelName">MeningDunyom</div>
+            <div class="panel-ip" id="panelIp">ip: —</div>
+          </div>
+          <div class="panel-status" id="panelStatus"><span class="dot"></span>ONLINE</div>
+        </div>
+        <div class="panel-controls">
+          <button class="pctrl stop" id="btnStop" type="button">■ To'xtatish</button>
+          <button class="pctrl restart" id="btnRestart" type="button">⟳ Qayta ishga tushirish</button>
+        </div>
+        <div class="console" id="console"></div>
+        <div class="panel-stats">
+          <div>O'yinchilar: <span class="hl" id="playerCount">0</span>/<span id="playerMax">20</span></div>
+          <div>TPS: <span class="hl">20.0</span></div>
+          <div>RAM: <span class="hl" id="ramUsed">0.4</span>/<span id="ramMax">2</span> GB</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="xususiyat">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">NEGA BLOKHOST</div>
+      <h2>Har bir blok o'z joyida</h2>
+      <p>Texnik ishlarni biz zimmamizga olamiz — sen faqat qurishga e'tibor ber.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-icon" style="background:rgba(111,174,62,0.15);">⚡</div>
+        <h3>60 soniyada tayyor</h3>
+        <p>To'lovdan so'ng server avtomatik yaratiladi, modpack o'rnatiladi va darrov ulanasan.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:rgba(227,167,59,0.15);">🛡️</div>
+        <h3>Kunlik zaxira nusxa</h3>
+        <p>Dunyong har kuni avtomatik saqlanadi, bir bosishda istalgan kunga qaytarasan.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:rgba(99,215,224,0.15);">🧩</div>
+        <h3>Bir bosishda mod</h3>
+        <p>Forge, Fabric, Paper, modpack — panel orqali 1 daqiqada o'rnatiladi, konsolga tegmasdan.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:rgba(193,68,58,0.15);">🌐</div>
+        <h3>DDoS himoyasi</h3>
+        <p>Server hujumga uchraganda ham do'stlaring bilan o'yin to'xtamaydi.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:rgba(111,174,62,0.15);">🗂️</div>
+        <h3>To'liq FTP kirish</h3>
+        <p>Fayllaringga to'liq egalik — plagin, texture pack, config, hammasi o'z qo'lingda.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:rgba(227,167,59,0.15);">💬</div>
+        <h3>Tez qo'llab-quvvatlash</h3>
+        <p>Savol tug'ilsa — 24/7 jonli yordam, 10 daqiqa ichida javob.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tarif">
+  <div class="wrap">
+    <div class="section-head" style="margin:0 auto 8px; text-align:center;">
+      <div class="eyebrow">TARIFLAR</div>
+      <h2>Hotbardan tarifingni tanla</h2>
+      <p style="margin-left:auto;margin-right:auto;">1-4 slotlarni bosib tarif tafsilotini ko'r.</p>
+    </div>
+
+    <div class="hotbar-wrap">
+      <div class="hotbar" id="hotbar">
+        <div class="slot active" data-plan="0"><span class="num">1</span>🪵</div>
+        <div class="slot" data-plan="1"><span class="num">2</span>⛓️</div>
+        <div class="slot" data-plan="2"><span class="num">3</span>🥇</div>
+        <div class="slot" data-plan="3"><span class="num">4</span>💎</div>
+      </div>
+    </div>
+
+    <div class="plans" id="plans">
+      <div class="plan show">
+        <div class="tier">YOG'OCH</div>
+        <div class="price">29 000 so'm<sub>/oy</sub></div>
+        <div class="ram">2 GB RAM</div>
+        <ul>
+          <li>50 o'yinchigacha</li>
+          <li>SSD saqlash 10 GB</li>
+          <li>1 ta modpack</li>
+          <li>Kunlik zaxira</li>
+        </ul>
+        <a href="https://t.me/alimjanvv" target="_blank" rel="noopener" class="buy">Buyurtma berish</a>
+      </div>
+      <div class="plan">
+        <div class="tier">TEMIR</div>
+        <div class="price">59 000 so'm<sub>/oy</sub></div>
+        <div class="ram">4 GB RAM</div>
+        <ul>
+          <li>25 o'yinchigacha</li>
+          <li>SSD saqlash 25 GB</li>
+          <li>Cheklanmagan modpack</li>
+          <li>DDoS himoyasi</li>
+        </ul>
+        <a href="https://t.me/alimjanvv" target="_blank" rel="noopener" class="buy">Buyurtma berish</a>
+      </div>
+      <div class="plan">
+        <div class="tier">OLTIN</div>
+        <div class="price">99 000 so'm<sub>/oy</sub></div>
+        <div class="ram">8 GB RAM</div>
+        <ul>
+          <li>60 o'yinchigacha</li>
+          <li>SSD saqlash 60 GB</li>
+          <li>Ustuvor CPU</li>
+          <li>Real-vaqt konsol</li>
+        </ul>
+        <a href="https://t.me/alimjanvv" target="_blank" rel="noopener" class="buy">Buyurtma berish</a>
+      </div>
+      <div class="plan">
+        <div class="tier">OLMOS</div>
+        <div class="price">179 000 so'm<sub>/oy</sub></div>
+        <div class="ram">16 GB RAM</div>
+        <ul>
+          <li>Cheklanmagan o'yinchi</li>
+          <li>SSD saqlash 150 GB</li>
+          <li>Alohida server (dedicated)</li>
+          <li>Shaxsiy menejer</li>
+        </ul>
+        <a href="https://t.me/alimjanvv" target="_blank" rel="noopener" class="buy">Buyurtma berish</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="serverlar">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">TARMOQ</div>
+      <h2>Sen qayerda bo'lsang — server yaqin</h2>
+      <p>Eng past ping uchun eng yaqin hududni tanla.</p>
+    </div>
+    <div class="loc-grid">
+      <div class="loc-card"><div class="city">Toshkent</div><div class="ping">~9 ms</div><div class="bar"><span style="width:95%"></span></div></div>
+      <div class="loc-card"><div class="city">Almaata</div><div class="ping">~18 ms</div><div class="bar"><span style="width:82%"></span></div></div>
+      <div class="loc-card"><div class="city">Moskva</div><div class="ping">~34 ms</div><div class="bar"><span style="width:68%"></span></div></div>
+      <div class="loc-card"><div class="city">Frankfurt</div><div class="ping">~58 ms</div><div class="bar"><span style="width:48%"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="savol">
+  <div class="wrap" style="max-width:820px;">
+    <div class="section-head">
+      <div class="eyebrow">SAVOL-JAVOB</div>
+      <h2>Ko'p so'raladigan savollar</h2>
+    </div>
+    <div id="faq">
+      <div class="faq-item open">
+        <div class="faq-q"><span>Server qancha vaqtda tayyor bo'ladi?</span><span class="plus">+</span></div>
+        <div class="faq-a">To'lov tasdiqlangach, server avtomatik yaratiladi — odatda 60 soniyadan oshmaydi.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span>O'z modpackimni yuklay olamanmi?</span><span class="plus">+</span></div>
+        <div class="faq-a">Ha, FTP orqali istalgan modpack, plagin yoki texture packni o'zing yuklaysan, yoki tayyor kutubxonadan tanlaysan.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span>Tarifni keyinroq o'zgartirsam bo'ladimi?</span><span class="plus">+</span></div>
+        <div class="faq-a">Albatta. Panel orqali istalgan vaqt yuqori yoki quyi tarifga o'tasan, narq farqi mutanosib hisoblanadi.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span>Pulni qaytarib olsam bo'ladimi?</span><span class="plus">+</span></div>
+        <div class="faq-a">Birinchi 48 soat ichida sabab ko'rsatmasdan to'liq qaytarib beramiz.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="royxat">
+  <div class="wrap">
+    <div class="register-box">
+      <div class="register-info">
+        <div class="eyebrow">RO'YXATDAN O'TISH</div>
+        <h2>Hisobingni och</h2>
+        <p>Tarifni tanla, ma'lumotlaringni kirit — server 60 soniyada tayyor bo'ladi.</p>
+        <div class="register-note" id="selectedPlanNote">Hozircha tarif tanlanmagan — pastdan tanlashing mumkin.</div>
+      </div>
+      <form class="register-form" id="registerForm">
+        <label>Foydalanuvchi nomi
+          <input type="text" id="regUsername" placeholder="Steve123" required minlength="3">
+        </label>
+        <label>Email
+          <input type="email" id="regEmail" placeholder="sen@misol.uz" required>
+        </label>
+        <label>Parol
+          <input type="password" id="regPassword" placeholder="Kamida 6 belgi" required minlength="6">
+        </label>
+        <label>Tarif
+          <select id="regPlan">
+            <option value="Yog'och / 29 000 so'm/oy">Yog'och — 29 000 so'm/oy</option>
+            <option value="Temir / 59 000 so'm/oy">Temir — 59 000 so'm/oy</option>
+            <option value="Oltin / 99 000 so'm/oy">Oltin — 99 000 so'm/oy</option>
+            <option value="Olmos / 179 000 so'm/oy">Olmos — 179 000 so'm/oy</option>
+          </select>
+        </label>
+        <button type="submit" class="btn-primary" style="width:100%; text-align:center; cursor:pointer; border:none;">Hisob yaratish</button>
+        <div class="form-msg" id="formMsg"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-band">
+      <div class="eyebrow" style="justify-content:center;display:flex;">TAYYORMISAN?</div>
+      <h2>Dunyongni bugun qur</h2>
+      <p>Kredit karta shart emas — 3 daqiqada boshla.</p>
+      <a href="https://t.me/alimjanvv" target="_blank" rel="noopener" class="btn-primary">Buyurtma berish</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap fwrap">
+    <div class="logo" style="font-size:15px;"><div class="logo-block" style="width:16px;height:16px;"></div>BlokHost</div>
+    <div>© 2026 BlokHost. Barcha huquqlar himoyalangan.</div>
+  </div>
+</footer>
+
+<script>
+  // Hotbar plan switcher
+  const slots = document.querySelectorAll('.slot');
+  const plans = document.querySelectorAll('.plan');
+  slots.forEach(slot => {
+    slot.addEventListener('click', () => {
+      slots.forEach(s => s.classList.remove('active'));
+      slot.classList.add('active');
+      const idx = slot.getAttribute('data-plan');
+      plans.forEach(p => p.classList.remove('show'));
+      plans[idx].classList.add('show');
+    });
+  });
+
+  // ---- Server creator demo (simulation only, no real backend) ----
+  let consoleTimer = null, playerTimer = null, serverOnline = false;
+
+  const bootLines = [
+    { t: "Java 21 topildi, ishga tushirilmoqda...", cls: "" },
+    { t: "server.jar ochilmoqda...", cls: "" },
+    { t: "[Server thread/INFO]: Xotira ajratildi", cls: "" },
+    { t: "[Server thread/INFO]: World generatsiya qilinmoqda (seed: 8842190)", cls: "" },
+    { t: "[Server thread/INFO]: Pluginlar yuklanmoqda...", cls: "" },
+    { t: "[Server thread/INFO]: Portlar ochildi: 25565", cls: "line-ok" },
+    { t: "[Server thread/INFO]: Done! Server ishga tayyor.", cls: "line-ok" },
+  ];
+
+  document.getElementById('creatorForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const name = document.getElementById('cName').value.trim() || "MeningDunyom";
+    const version = document.getElementById('cVersion').value;
+    const type = document.getElementById('cType').value;
+    const [planName, ram] = document.getElementById('cPlan').value.split('|');
+    const btn = document.getElementById('creatorBtn');
+    const progressWrap = document.getElementById('creatorProgress');
+    const fill = document.getElementById('progressFill');
+    const label = document.getElementById('progressLabel');
+    const panel = document.getElementById('creatorPanel');
+
+    btn.disabled = true;
+    panel.classList.remove('show');
+    progressWrap.classList.add('show');
+    fill.style.width = '0%';
+
+    const steps = [
+      { pct: 20, text: `${type} ${version} yuklanmoqda...` },
+      { pct: 45, text: "Fayllar sozlanmoqda..." },
+      { pct: 70, text: `${ram} GB RAM ajratilmoqda (${planName} tarif)...` },
+      { pct: 90, text: "Server ishga tushirilmoqda..." },
+      { pct: 100, text: "Tayyor!" },
+    ];
+
+    steps.forEach((s, i) => {
+      setTimeout(() => {
+        fill.style.width = s.pct + '%';
+        label.textContent = s.text;
+        if(i === steps.length - 1){
+          setTimeout(() => launchPanel(name, ram), 500);
+        }
+      }, i * 650);
+    });
+  });
+
+  function launchPanel(name, ram){
+    const progressWrap = document.getElementById('creatorProgress');
+    const panel = document.getElementById('creatorPanel');
+    const btn = document.getElementById('creatorBtn');
+
+    progressWrap.classList.remove('show');
+    panel.classList.add('show');
+    btn.disabled = false;
+
+    document.getElementById('panelName').textContent = name;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'server';
+    document.getElementById('panelIp').textContent = `ip: ${slug}.blokhost.uz:25565`;
+    document.getElementById('ramMax').textContent = ram;
+    document.getElementById('playerMax').textContent = ram >= 8 ? 60 : (ram >= 4 ? 25 : 10);
+
+    setOnline(true);
+
+    const consoleEl = document.getElementById('console');
+    consoleEl.innerHTML = '';
+    bootLines.forEach((line, i) => {
+      setTimeout(() => addConsoleLine(line.t, line.cls), i * 380);
+    });
+
+    clearInterval(playerTimer);
+    playerTimer = setInterval(() => {
+      if(!serverOnline) return;
+      const max = parseInt(document.getElementById('playerMax').textContent);
+      const current = Math.floor(Math.random() * (max * 0.6));
+      document.getElementById('playerCount').textContent = current;
+      document.getElementById('ramUsed').textContent = (0.4 + Math.random() * (ram * 0.5)).toFixed(1);
+    }, 2500);
+  }
+
+  function addConsoleLine(text, cls){
+    const consoleEl = document.getElementById('console');
+    const div = document.createElement('div');
+    if(cls) div.className = cls;
+    const time = new Date().toLocaleTimeString('uz-UZ', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    div.textContent = `[${time}] ${text}`;
+    consoleEl.appendChild(div);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  function setOnline(isOnline){
+    serverOnline = isOnline;
+    const status = document.getElementById('panelStatus');
+    if(isOnline){
+      status.classList.remove('off');
+      status.innerHTML = '<span class="dot"></span>ONLINE';
+    } else {
+      status.classList.add('off');
+      status.innerHTML = '<span class="dot"></span>OFFLINE';
+      document.getElementById('playerCount').textContent = '0';
+    }
+  }
+
+  document.getElementById('btnStop').addEventListener('click', function(){
+    if(serverOnline){
+      setOnline(false);
+      addConsoleLine("Server to'xtatildi.", "line-warn");
+      this.textContent = "▶ Ishga tushirish";
+    } else {
+      setOnline(true);
+      addConsoleLine("Server qayta ishga tushirildi.", "line-ok");
+      this.textContent = "■ To'xtatish";
+    }
+  });
+
+  document.getElementById('btnRestart').addEventListener('click', function(){
+    addConsoleLine("Qayta ishga tushirilmoqda...", "line-warn");
+    setOnline(false);
+    setTimeout(() => {
+      setOnline(true);
+      addConsoleLine("Server muvaffaqiyatli qayta ishga tushdi.", "line-ok");
+      document.getElementById('btnStop').textContent = "■ To'xtatish";
+    }, 1200);
+  });
+
+  // ---- Plan buttons -> pre-fill register form ----
+  function selectPlan(name, price){
+    const select = document.getElementById('regPlan');
+    for(const opt of select.options){
+      if(opt.value.startsWith(name)){ select.value = opt.value; break; }
+    }
+    document.getElementById('selectedPlanNote').textContent = "Tanlangan tarif: " + name + " — " + price;
+  }
+
+  // Register form submit (frontend-only demo — no real backend)
+  document.getElementById('registerForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const msg = document.getElementById('formMsg');
+    const username = document.getElementById('regUsername').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+
+    if(username.length < 3){
+      msg.textContent = "Foydalanuvchi nomi kamida 3 belgidan iborat bo'lsin.";
+      msg.className = "form-msg err";
+      return;
+    }
+    if(password.length < 6){
+      msg.textContent = "Parol kamida 6 belgidan iborat bo'lsin.";
+      msg.className = "form-msg err";
+      return;
+    }
+
+    const plan = document.getElementById('regPlan').value;
+    msg.textContent = "✓ Hisob yaratildi! \"" + username + "\", tarif: " + plan.split(' / ')[0] + ". Emailingizga (" + email + ") tasdiqlash xati yuboriladi.";
+    msg.className = "form-msg ok";
+    this.reset();
+  });
+
+  // FAQ accordion
+  document.querySelectorAll('.faq-item').forEach(item => {
+    item.querySelector('.faq-q').addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+      if(!isOpen) item.classList.add('open');
+    });
+  });
+</script>
+
+</body>
+</html>
